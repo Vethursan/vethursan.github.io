@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>v2 · Vethursan Jegatheeswaran</title>
 <meta name="description" content="Vethursan Jegatheeswaran (v2), Software Engineer. Technical, with an eye for product and design. Press play to hear the album.">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#ffffff" id="themeColor">
 <link rel="icon" type="image/png" href="/images/favicon.png">
 <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
 <meta property="og:type" content="website">
@@ -48,6 +48,13 @@
   .track[aria-current="true"] { background: var(--row); }
   .track-num { width: 20px; font-size: 13px; font-weight: 700; color: var(--grey); flex: 0 0 auto; }
   .track[aria-current="true"] .track-num { color: var(--red); }
+  .eq { display: none; width: 14px; height: 14px; align-items: flex-end; gap: 2px; }
+  .eq i { display: block; width: 3px; height: 100%; background: var(--red); border-radius: 1px; transform-origin: bottom; animation: eq 0.9s ease-in-out infinite; }
+  .eq i:nth-child(2) { animation-delay: -0.3s; }
+  .eq i:nth-child(3) { animation-delay: -0.6s; }
+  @keyframes eq { 0%, 100% { transform: scaleY(0.3); } 50% { transform: scaleY(1); } }
+  .playing .track[aria-current="true"] .eq { display: flex; }
+  .playing .track[aria-current="true"] .num-text { display: none; }
   .track-text { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   .track-title { font-size: 15px; font-weight: 600; }
   .track-sub { font-size: 12px; color: var(--grey); }
@@ -120,6 +127,8 @@
 
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition: none !important; }
+    .eq i { animation: none; transform: scaleY(0.7); }
+    .eq i:nth-child(2) { transform: scaleY(1); }
   }
 </style>
 </head>
@@ -132,7 +141,7 @@
       <div class="album-info">
         <h1>v2</h1>
         <span class="artist">Vethursan Jegatheeswaran</span>
-        <span class="meta">Software Engineer · 2026</span>
+        <span class="meta">Software Engineer</span>
         <div class="album-actions">
           <button class="btn btn-primary" id="playAll" type="button">
             <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path id="playAllIcon" d="M8 5v14l11-7z"/></svg><span>Play</span>
@@ -206,7 +215,7 @@ const TRACKS = [
     'Technical, with an eye for product and design.',
     'Fueled by good music and coffee.',
     'Press play to hear the album.'] },
-  { title: 'Meta (feat. Facebook Content Monetization)', sub: 'Software Engineer · Seattle', years: '2025 – Present', art: '#0866ff', img: '/images/meta.png', lyrics: [
+  { title: 'Meta (feat. Facebook Content Monetization)', sub: 'Software Engineer · Seattle', listSub: 'Software Engineer', years: '2025 – Present', art: '#0866ff', img: '/images/meta.png', lyrics: [
     'Growing Facebook’s creator platform.',
     'Building monetization strategies that help creators succeed.',
     'Helping creators get paid on Facebook.',
@@ -299,12 +308,12 @@ function renderTracks() {
     }
     const li = document.createElement('li');
     li.innerHTML = `<button class="track" type="button" data-k="${k}">
-        <span class="track-num">${k + 1}</span>
+        <span class="track-num"><span class="num-text">${k + 1}</span><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span></span>
         <span class="track-text"><span class="track-title"></span><span class="track-sub"></span></span>
         <span class="track-years">${t.years}</span>
       </button>`;
     li.querySelector('.track-title').textContent = t.title;
-    li.querySelector('.track-sub').textContent = t.sub;
+    li.querySelector('.track-sub').textContent = t.listSub || t.sub;
     li.querySelector('button').addEventListener('click', () => {
       go(k, true);
       if (mobile.matches) openLyrics();
@@ -351,6 +360,9 @@ function render(scroll) {
   }
   $('progress').style.width = Math.round(((state.line + 1) / t.lyrics.length) * 100) + '%';
 
+  app.classList.toggle('playing', state.playing);
+  syncChrome();
+
   const label = state.playing ? 'Pause' : 'Play';
   ['toggle', 'miniToggle'].forEach((id) => $(id).setAttribute('aria-label', label));
   $('iconPlay').style.display = $('miniPlay').style.display = state.playing ? 'none' : '';
@@ -376,8 +388,17 @@ function go(k, play) {
   state.line = 0;
   if (play) setPlaying(true); else render(false);
 }
-function openLyrics() { app.classList.add('show-lyrics'); document.body.classList.add('lock'); }
-function closeLyrics() { app.classList.remove('show-lyrics'); document.body.classList.remove('lock'); }
+function syncChrome() {
+  // Phone browsers tint their top and bottom bars from theme-color and the page background,
+  // so match them to the lyrics colour while the full-screen lyrics are open.
+  const open = mobile.matches && app.classList.contains('show-lyrics');
+  const color = open ? TRACKS[state.i].art : '#ffffff';
+  $('themeColor').setAttribute('content', color);
+  document.documentElement.style.backgroundColor = color;
+  document.body.style.backgroundColor = color;
+}
+function openLyrics() { app.classList.add('show-lyrics'); document.body.classList.add('lock'); syncChrome(); }
+function closeLyrics() { app.classList.remove('show-lyrics'); document.body.classList.remove('lock'); syncChrome(); }
 
 $('playAll').addEventListener('click', () => {
   if (state.playing) return setPlaying(false);
@@ -394,7 +415,22 @@ $('prev').addEventListener('click', () => go(state.i - 1, state.playing));
 $('next').addEventListener('click', () => go(state.i + 1, state.playing));
 $('back').addEventListener('click', closeLyrics);
 $('miniOpen').addEventListener('click', openLyrics);
-mobile.addEventListener('change', (e) => { if (!e.matches) closeLyrics(); });
+mobile.addEventListener('change', (e) => { if (!e.matches) closeLyrics(); else syncChrome(); });
+document.addEventListener('keydown', (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const tag = (e.target.tagName || '').toLowerCase();
+  if (e.key === ' ' || e.code === 'Space') {
+    if (tag === 'button' || tag === 'a' || tag === 'input' || tag === 'textarea') return;
+    e.preventDefault();
+    setPlaying(!state.playing);
+  } else if (e.key === 'ArrowRight') {
+    e.preventDefault(); go(state.i + 1, state.playing);
+  } else if (e.key === 'ArrowLeft') {
+    e.preventDefault(); go(state.i - 1, state.playing);
+  } else if (e.key === 'Escape' && app.classList.contains('show-lyrics')) {
+    closeLyrics();
+  }
+});
 
 renderTracks();
 render(false);
