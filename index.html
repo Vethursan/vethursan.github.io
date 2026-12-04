@@ -215,7 +215,7 @@ const TRACKS = [
     'Technical, with an eye for product and design.',
     'Fueled by good music and coffee.',
     'Press play to hear the album.'] },
-  { title: 'Meta (feat. Facebook Content Monetization)', sub: 'Software Engineer · Seattle', years: '2025 – Present', art: '#0866ff', img: '/images/meta.png', lyrics: [
+  { title: 'Meta (feat. Facebook Content Monetization)', sub: 'Software Engineer · Seattle', listSub: 'Software Engineer', years: '2025 – Present', art: '#0866ff', img: '/images/meta.png', lyrics: [
     'Growing Facebook’s creator platform.',
     'Building monetization strategies that help creators succeed.',
     'Helping creators get paid on Facebook.',
@@ -313,7 +313,7 @@ function renderTracks() {
         <span class="track-years">${t.years}</span>
       </button>`;
     li.querySelector('.track-title').textContent = t.title;
-    li.querySelector('.track-sub').textContent = t.sub;
+    li.querySelector('.track-sub').textContent = t.listSub || t.sub;
     li.querySelector('button').addEventListener('click', () => {
       go(k, true);
       if (mobile.matches) openLyrics();
